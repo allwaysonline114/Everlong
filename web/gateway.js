@@ -38,7 +38,7 @@ window.safeCodeNativeResponse = ({id, result, error}) => {
   else request.resolve(result);
 };
 function rpc(op, args = {}) {
-  if (!window.chrome?.webview) return Promise.reject(new Error('请从 Safe Code 客户端打开网关管理。'));
+  if (!window.chrome?.webview) return Promise.reject(new Error('请从 Everlong 客户端打开网关管理。'));
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
     pending.set(id, {resolve, reject});
@@ -465,7 +465,7 @@ function renderRequests() {
   }));
   const empty = byId('request-empty');
   empty.hidden = entries.length > 0;
-  empty.textContent = !snapshot ? '正在读取请求…' : !data ? '更新服务器上的 Safe Code API 后可查看请求明细。' :
+  empty.textContent = !snapshot ? '正在读取请求…' : !data ? '更新服务器上的 Everlong API 后可查看请求明细。' :
     data.length ? '没有符合筛选条件的请求。' : '暂无新采集的请求记录。';
 }
 
@@ -930,7 +930,7 @@ function showTicket(result, updated = false) {
   byId('issued-title').textContent = updated ? 'Key 已更新' : '密钥已创建';
   byId('issued-help').textContent = updated
     ? '请在使用这把 Key 的设备上选择「更换 Key」，粘贴下面的完整 Key。'
-    : '完整密钥仅在这里显示。请复制后回到 Safe Code 主界面的「API Key 接入」粘贴。';
+    : '完整密钥仅在这里显示。请复制后回到 Everlong 主界面的「API Key 接入」粘贴。';
   notice('issued-origin', result.origin ? '接入地址  ' + result.origin : '');
   byId('ticket').value = result.ticket;
   notice('copy-status', '');

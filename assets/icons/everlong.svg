@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="ev-bg" x1="20" y1="16" x2="236" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3D63FF"/>
+      <stop offset="100%" stop-color="#2747D9"/>
+    </linearGradient>
+    <linearGradient id="ev-ring" x1="56" y1="64" x2="200" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#E5ECFF" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="56" fill="url(#ev-bg)"/>
+  <rect x="24" y="24" width="208" height="208" rx="48" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+  <path d="M128 48L194 74V126C194 166.5 165.4 198.2 128 210C90.6 198.2 62 166.5 62 126V74L128 48Z" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M84 128C84 111 97.5 98 113.5 98C123.8 98 131.6 104 138 113.5L142 119.5C148.4 129 156.2 135 166.5 135C182.5 135 196 122 196 105" stroke="none"/>
+  <path d="M84 128C84 111.4 97.4 98 114 98C129.5 98 138 113.5 148 128C158 142.5 166.5 158 182 158C198.6 158 212 144.6 212 128" stroke="none"/>
+  <path d="M74 128C74 110.5 87.8 97 104.5 97C119.8 97 128 112.5 128 112.5C128 112.5 136.2 97 151.5 97C168.2 97 182 110.5 182 128C182 145.5 168.2 159 151.5 159C136.2 159 128 143.5 128 143.5C128 143.5 119.8 159 104.5 159C87.8 159 74 145.5 74 128Z" stroke="url(#ev-ring)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="128" cy="128" r="7" fill="#FFFFFF"/>
+</svg>

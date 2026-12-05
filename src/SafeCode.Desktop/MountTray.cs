@@ -33,11 +33,11 @@ internal sealed class MountTray : IDisposable
     {
         this.read=read;this.publish=publish;this.state=state;this.show=show;this.retry=retry;this.exit=exit;
         this.keys=keys;this.balance=balance;
-        string path=Path.Combine(AppContext.BaseDirectory,"Icons","safe-code-shortcut.ico");
+        string path=Path.Combine(AppContext.BaseDirectory,"Icons","everlong.ico");
         appIcon=File.Exists(path)?new System.Drawing.Icon(path):new System.Drawing.Icon(System.Drawing.SystemIcons.Shield,32,32);
-        icon.Icon=appIcon;icon.Text="Safe Code";icon.Visible=true;
+        icon.Icon=appIcon;icon.Text="Everlong";icon.Visible=true;
         view.CreationProperties=new CoreWebView2CreationProperties{UserDataFolder=Path.Combine(dataDirectory,"WebView")};
-        view.DefaultBackgroundColor=System.Drawing.Color.FromArgb(250,251,249);
+        view.DefaultBackgroundColor=System.Drawing.Color.FromArgb(247,250,255);
         view.CoreWebView2InitializationCompleted+=(_,e)=>
         {
             if(!e.IsSuccess)return;
@@ -101,6 +101,6 @@ internal sealed class MountTray : IDisposable
     }
     public void SetExiting(bool value){exiting=value;if(panel.IsVisible)_=Script("document.getElementById('quit').disabled="+(exiting?"true":"false"));}
     public void Open(){if(disposed)return;dismissTimer.Stop();Position();panel.Show();panel.Activate();Render(true);}
-    public void NotifyHidden()=>icon.ShowBalloonTip(2000,"Safe Code","已转入托盘，后台任务继续运行。",Forms.ToolTipIcon.Info);
+    public void NotifyHidden()=>icon.ShowBalloonTip(2000,"Everlong","已转入托盘，后台任务继续运行。",Forms.ToolTipIcon.Info);
     public void Dispose(){disposed=true;timer.Stop();dismissTimer.Stop();icon.Visible=false;icon.Dispose();appIcon.Dispose();panel.Close();view.Dispose();}
 }

@@ -190,6 +190,6 @@ public static class ClaudeDesktopPolicy
         =>configured&&sameEndpoint&&sameModel&&sameDisplay&&string.IsNullOrEmpty(apiKey);
     public static string StopNote(bool takeover,bool originalGateway)
         =>takeover||originalGateway
-            ?"已停止 Safe Code 的管理/统计并恢复原配置；原网关配置仍有效，Claude 仍可能继续使用它。"
-            :"已停止 Safe Code 的管理/统计并移除本工具写入的网关字段；已运行的客户端可能直到重启才重新加载策略。";
+            ?"已停止 Everlong 的管理/统计并恢复原配置；原网关配置仍有效，Claude 仍可能继续使用它。"
+            :"已停止 Everlong 的管理/统计并移除本工具写入的网关字段；已运行的客户端可能直到重启才重新加载策略。";
 }

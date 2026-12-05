@@ -3,19 +3,19 @@ namespace SafeCode.Desktop;
 public partial class App : Application
 {
     // All UI modes and Windows sessions share one machine-wide instance.
-    private const string SingleInstanceMutexName = @"Global\SafeCode.Desktop.SingleInstance";
+    private const string SingleInstanceMutexName = @"Global\Everlong.Desktop.SingleInstance";
     private System.Threading.Mutex? singleInstance;
     private bool ownsSingleInstance;
     protected override async void OnStartup(StartupEventArgs e)
     {
         if(e.Args.Length==2&&e.Args[0]=="--host-bridge-install"){ShutdownMode=ShutdownMode.OnExplicitShutdown;int code=await HostBridgeInstaller.RunAsync(e.Args[1]);Shutdown(code);return;}
         DispatcherUnhandledException += (_, exception) => {
-            string dir=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SafeCode");System.IO.Directory.CreateDirectory(dir);
+            string dir=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Everlong");System.IO.Directory.CreateDirectory(dir);
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir,"last-error.txt"),exception.Exception.ToString());
         };
         if (!TryAcquireSingleInstance())
         {
-            MessageBox.Show("Safe Code 已在运行，请使用已打开的程序，或从其所在 Windows 会话的右下角托盘显示主界面。", "Safe Code");
+            MessageBox.Show("Everlong 已在运行，请使用已打开的程序，或从其所在 Windows 会话的右下角托盘显示主界面。", "Everlong");
             Shutdown();
             return;
         }

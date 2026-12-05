@@ -19,6 +19,9 @@ const localePresets = {
 };
 function currentLocale(){return Object.hasOwn(localePresets,localeSelection)?localePresets[localeSelection]:null;}
 function deploymentSettingsReady(){return accountSettingsSaved&&currentLocale()!==null;}
+function serverPrereqsDone(){return states[0]==='done'&&states[1]==='done';}
+function canRunDeployStep(index){return deploymentSettingsReady()||(serverPrereqsDone()&&index>=2);}
+function canDeployRemaining(){return deploymentSettingsReady()||serverPrereqsDone();}
 function resetDeploymentSettings(){accountSettingsSaved=false;localeSelection='';accountDraftPending=false;}
 let runToken = 0;
 let busy = false;
@@ -50,7 +53,7 @@ function showScreen(name) {
   appWindow.classList.toggle('api-window',name==='api');
 }
 function stopWork(){for(const timer of advancedTimers)clearTimeout(timer);advancedTimers.clear();if(ipQueryController)ipQueryController.abort();clearTimeout(connectionTimer);runToken++;busy=false;}
-function exit(){stopWork();$('#login-form').reset();appWindow.hidden=true;$('#restore-window').hidden=true;$('#ip-policy-dialog').close();$('#socks-dialog').close();$('#localization-dialog').close();$('#mount-dialog').close();$('#maintenance-result').close();$('#result-body').replaceChildren();$('#client-window').close();$('#client-frame').removeAttribute('src');document.title='Safe Code · 已退出';}
+function exit(){stopWork();$('#login-form').reset();appWindow.hidden=true;$('#restore-window').hidden=true;$('#ip-policy-dialog').close();$('#socks-dialog').close();$('#localization-dialog').close();$('#mount-dialog').close();$('#maintenance-result').close();$('#result-body').replaceChildren();$('#client-window').close();$('#client-frame').removeAttribute('src');document.title='Everlong · 已退出';}
 $('#close').onclick=exit;
 $('#exit').onclick=exit;
 $('#minimize').onclick=()=>{appWindow.hidden=true;$('#restore-window').hidden=false;};
@@ -74,7 +77,7 @@ $('#close-result').onclick=()=>$('#maintenance-result').close();
 $('#account-done').onclick=()=>$('#maintenance-result').close();
 $('#account-card').onclick=()=>{
   $('#result-body').replaceChildren();
-  for(const [label,value] of [['用户名','workspace'],['密码','SafeCode-demo-2026']]){
+  for(const [label,value] of [['用户名','workspace'],['密码','Everlong-demo-2026']]){
     const row=document.createElement('div');row.className='credential-row';const name=document.createElement('span');name.textContent=label;const content=document.createElement('code');content.textContent=value;const valueGroup=document.createElement('div');valueGroup.className='credential-value';
     const copy=document.createElement('button');copy.type='button';copy.className='copy-button';copy.setAttribute('aria-label','复制'+label);copy.title='复制'+label;
     const icon='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="1.5"/><path d="M12 7V3H3v10h4"/></svg>';
@@ -144,6 +147,7 @@ $('#login-form').onsubmit=event=>{
 };
 function renderTasks(){
   const ready=deploymentSettingsReady();
+  const batchReady=canDeployRemaining();
   const preset=currentLocale();
   $('#steps').replaceChildren(...tasks.map(([title,description],i)=>{
     const row=document.createElement('article');row.className='step '+states[i];
@@ -151,13 +155,13 @@ function renderTasks(){
     const copy=document.createElement('div');copy.className='step-copy';
     const heading=document.createElement('h3');heading.textContent=title;
     const desc=document.createElement('p');desc.className=taskLogs[i]?'task-log':'';const detail=i===1&&preset?preset.name+' · '+preset.timezone+' · '+preset.locale:description;desc.textContent=taskLogs[i]||detail;desc.setAttribute('role','status');desc.setAttribute('aria-live','polite');copy.append(heading,desc);
-    const button=document.createElement('button');button.className='deploy-button';button.textContent=i===0&&accountDraftPending&&states[i]==='done'?'更新':states[i]==='done'?'已完成':states[i]==='running'?'部署中…':'开始部署';button.disabled=busy||!ready||!canDeployTask(i);button.setAttribute('aria-label',title+'：'+button.textContent);button.onclick=()=>deployOne(i);
+    const button=document.createElement('button');button.className='deploy-button';button.textContent=i===0&&accountDraftPending&&states[i]==='done'?'更新':states[i]==='done'?'已完成':states[i]==='running'?'部署中…':'开始部署';button.disabled=busy||!canRunDeployStep(i)||!canDeployTask(i);button.setAttribute('aria-label',title+'：'+button.textContent);button.onclick=()=>deployOne(i);
     if(i===4&&inputManaged&&!selecting&&states[i]!=='running'){
       button.classList.add('input-remove-button');button.textContent='卸载';button.disabled=busy;
       button.setAttribute('aria-label','卸载中文输入法');button.onclick=()=>removeChineseInput();
     }
     if(selecting){
-      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.className='task-checkbox';checkbox.disabled=states[i]==='done'||busy||!ready;checkbox.checked=states[i]!=='done'&&selectedTasks.has(i);checkbox.setAttribute('aria-label','选择'+title);
+      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.className='task-checkbox';checkbox.disabled=states[i]==='done'||busy||!canRunDeployStep(i);checkbox.checked=states[i]!=='done'&&selectedTasks.has(i);checkbox.setAttribute('aria-label','选择'+title);
       checkbox.onchange=()=>{if(checkbox.checked)selectedTasks.add(i);else selectedTasks.delete(i);updateBatchControls();};
       row.append(checkbox);if(states[i]==='done')row.classList.add('unselectable');
     }
@@ -166,8 +170,8 @@ function renderTasks(){
   const completed=states.filter(state=>state==='done').length;
   $('#overall-status').textContent=completed===tasks.length?'全部配置完成':completed+' / '+tasks.length+' 已完成';
   const finished=completed===tasks.length;
-  $('#overall-detail').textContent=!ready&&(!finished||accountDraftPending)?'请先分别打开前两项「自定义」并保存设置。':finished?'开发环境已就绪。':'可单项部署，或选择所需项目批量部署。';
-  $('#deploy-all').disabled=busy||!ready||finished;$('#deploy-all').textContent=finished?'部署完成':busy?'正在部署…':'一键部署';
+  $('#overall-detail').textContent=!batchReady&&(!finished||accountDraftPending)?'请先分别打开前两项「自定义」并保存设置。':finished?'开发环境已就绪。':'可单项部署，或选择所需项目批量部署。';
+  $('#deploy-all').disabled=busy||!batchReady||finished;$('#deploy-all').textContent=finished?'部署完成':busy?'正在部署…':'一键部署';
   $('#reboot-required').hidden=!rebootRequired;
   updateBatchControls();
 }
@@ -177,7 +181,7 @@ function updateBatchControls(){
   $('.deployment-heading > span').textContent=selecting?'勾选要部署的项目，已完成项不可选。':'按步骤部署，或一次完成。';
   if(selecting){
     $('#deploy-all').textContent='开始部署（'+selectedTasks.size+' 项）';
-    $('#deploy-all').disabled=busy||!deploymentSettingsReady()||selectedTasks.size===0;
+    $('#deploy-all').disabled=busy||!canDeployRemaining()||selectedTasks.size===0;
     $('#overall-detail').textContent='已选择 '+selectedTasks.size+' 项，仅执行勾选的步骤。';
   }
 }
@@ -197,7 +201,7 @@ function updateTaskLog(index,message){
 }
 async function simulateTask(index,token){
   if(window.__safeCodeDesktop)throw new Error('桌面客户端不允许使用模拟部署。');
-  if(!deploymentSettingsReady())return false;
+  if(!canRunDeployStep(index))return false;
   states[index]='running';
   const preset=currentLocale();
   const messages=index===1?['读取已保存的本土化设置…','设置时区为 '+preset.timezone+'…','生成 '+preset.locale+' 语言环境…','应用'+preset.language+'系统语言与时间格式…','本土化设置完成：'+preset.timezone+' / '+preset.locale]:deploymentLogs[index];
@@ -209,9 +213,9 @@ async function simulateTask(index,token){
   }
   return true;
 }
-async function deployOne(index){if(busy||!deploymentSettingsReady()||!canDeployTask(index))return;selecting=false;selectedTasks.clear();busy=true;const token=++runToken;await simulateTask(index,token);if(token!==runToken)return;busy=false;renderTasks();}
+async function deployOne(index){if(busy||!canRunDeployStep(index)||!canDeployTask(index))return;selecting=false;selectedTasks.clear();busy=true;const token=++runToken;await simulateTask(index,token);if(token!==runToken)return;busy=false;renderTasks();}
 $('#deploy-all').onclick=async()=>{
-  if(busy||!deploymentSettingsReady())return;
+  if(busy||!canDeployRemaining())return;
   if(!selecting){selecting=true;selectedTasks.clear();renderTasks();return;}
   const queue=[...selectedTasks].filter(i=>states[i]!=='done').sort((a,b)=>a-b);
   if(!queue.length)return;
@@ -391,27 +395,13 @@ $('#ip-policy-form').onsubmit=e=>{
   if(oldExit!==serverConnection.egressIp)queryIpInfo(serverConnection.egressIp);
 };
 
-// 项目与社区链接。VPS 推广入口单独标注 sponsored。
-const resourceLinks = {
-  vps: 'https://www.rainyun.com/Agentom_',
-  qq: 'https://qm.qq.com/q/Bzd5aqxW36',
-  github: 'https://github.com/Muchuaner/safe-code'
-};
-for(const link of document.querySelectorAll('[data-resource]')){
-  const url=resourceLinks[link.dataset.resource];
-  if(url){link.href=url;link.target='_blank';link.rel='noopener noreferrer'+(link.dataset.resource==='vps'?' sponsored':'');link.referrerPolicy='no-referrer';link.removeAttribute('aria-disabled');link.title=link.textContent.trim();}
-}
-
 function setEye(button,visible){button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(visible?'':'<path d="m3 3 18 18"/>')+'</svg>';button.setAttribute('aria-pressed',String(visible));}
 setEye($('#reveal'),false);
 document.querySelectorAll('[data-reveal]').forEach(button=>{setEye(button,false);button.onclick=()=>{const field=document.getElementById(button.dataset.reveal);const visible=field.type==='password';field.type=visible?'text':'password';setEye(button,visible);};});
 function openAccountSettings(){$('#account-settings').showModal();}
 $('#account-settings-form').onsubmit=e=>{e.preventDefault();if(!e.currentTarget.reportValidity())return;accountSettingsSaved=true;$('#account-settings').close();states[0]='pending';renderTasks();};
 for(const id of ['server-ingress','server-address']){const value=document.getElementById(id);const eye=document.createElement('button');eye.className='ip-eye reveal';eye.type='button';eye.setAttribute('aria-label','隐藏'+(id==='server-ingress'?'入口':'出口')+' IP');setEye(eye,true);let visible=true;let actual='';eye.onclick=()=>{if(visible)actual=value.textContent;visible=!visible;value.textContent=visible?actual:'•••.•••.•••.•••';eye.setAttribute('aria-label',(visible?'隐藏':'显示')+' IP');setEye(eye,visible);};new MutationObserver(()=>{if(!visible&&value.textContent!=='•••.•••.•••.•••'){actual=value.textContent;value.textContent='•••.•••.•••.•••';}}).observe(value,{childList:true});value.after(eye);}
-for(const button of document.querySelectorAll('[data-open-services]'))button.onclick=()=>$('#services-dialog').showModal();
-for(const id of ['usage-consent','settings-usage-consent'])document.getElementById(id).onchange=e=>{const enabled=e.target.checked;$('#usage-consent').checked=enabled;$('#settings-usage-consent').checked=enabled;};
-$('#feedback-form').onsubmit=e=>{e.preventDefault();$('#feedback-status').textContent='请在 Windows 客户端内提交反馈。';};
-$('#check-update').onclick=()=>{$('#update-status').textContent='请在 Windows 客户端内检查更新。';};
+for(const button of document.querySelectorAll('[data-open-services]'))button.onclick=()=>$('#services-dialog')?.showModal();
 
 let appDialogQueue=Promise.resolve();
 function appDialog(message,options={}){
@@ -545,4 +535,14 @@ $('#advanced-form').onsubmit=event=>{event.preventDefault();$('#advanced-dialog'
 $('#enter-preview').onclick=()=>{
   if(window.__safeCodeDesktop){showAppMessage('客户端核心模块未就绪，无法进入预览。');return;}
   $('#advanced-dialog').close();enterDeveloperPreview();
+};
+for(const trigger of [$('#upstream-check-entry'),$('#title-upstream-notice')]){
+  if(trigger)trigger.onclick=()=>$('#upstream-dialog')?.showModal();
+}
+if($('#upstream-close'))$('#upstream-close').onclick=()=>$('#upstream-dialog')?.close();
+if($('#upstream-recheck'))$('#upstream-recheck').onclick=()=>{
+  if(!window.__safeCodeDesktop){
+    const current=$('#upstream-current-version');if(current)current.textContent='0.4.28';
+    const status=$('#upstream-status-text');if(status)status.textContent='请在 Windows 客户端内检测开源上游版本。';
+  }
 };

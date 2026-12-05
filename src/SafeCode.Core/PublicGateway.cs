@@ -39,7 +39,7 @@ public sealed partial class SshSession
     private static readonly Lazy<int> BundledGatewayRevision = new(() =>
     {
         using var stream = typeof(SshSession).Assembly.GetManifestResourceStream("SafeCode.Core.PublicApi.server.py")
-            ?? throw new IOException("缺少 Safe Code 网关安装组件。");
+            ?? throw new IOException("缺少 Everlong 网关安装组件。");
         using var reader = new StreamReader(stream);
         while (reader.ReadLine() is { } line)
         {
@@ -257,7 +257,7 @@ public sealed partial class SshSession
                      .Concat(["SafeCode.Core.Remote.desktop_gateway.py", "SafeCode.Core.Remote.codex_bridge.zip"]))
         {
             using var stream = assembly.GetManifestResourceStream(resource)
-                ?? throw new IOException("缺少 Safe Code API 安装组件。");
+                ?? throw new IOException("缺少 Everlong API 安装组件。");
             using var buffer = new MemoryStream();
             await stream.CopyToAsync(buffer, ct);
             int prefix = resource.StartsWith(api, StringComparison.Ordinal) ? api.Length : "SafeCode.Core.Remote.".Length;

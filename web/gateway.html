@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Safe Code API · 网关管理</title>
+  <title>Everlong API · 网关管理</title>
   <link rel="stylesheet" href="gateway.css">
   <link rel="stylesheet" href="multi-gateway.css">
   <script src="gateway-charts.js" defer></script>
@@ -258,14 +258,13 @@
           <button id="add-project" type="button" hidden>添加项目绑定</button>
           <button id="reload-projects" type="button" hidden>重试</button>
         </details>
-        <p id="key-policy-upgrade" class="muted" hidden>请先在 Safe Code 的「网关设置」升级 VPS 网关，以设置模型权限和失效时间。</p>
+        <p id="key-policy-upgrade" class="muted" hidden>请先在 Everlong 的「网关设置」升级 VPS 网关，以设置模型权限和失效时间。</p>
         <div id="activation-field" class="activation-field" hidden>
           <div class="activation-heading">
             <label for="activation-code">激活码</label>
-            <a href="https://space.bilibili.com/49985881" referrerpolicy="no-referrer">关注主播</a>
           </div>
           <input id="activation-code" type="password" maxlength="128" autocomplete="off" spellcheck="false" aria-describedby="activation-detail" disabled>
-          <small id="activation-detail">创建更多密钥需要激活码，关注主播可以获得激活码。</small>
+          <small id="activation-detail">创建更多密钥需要输入网关激活码。</small>
         </div>
         <p id="editor-status" class="notice" role="status" hidden></p>
       </div>
@@ -276,9 +275,9 @@
   <dialog id="issued-dialog" aria-labelledby="issued-title">
     <header class="dialog-heading"><h2 id="issued-title">密钥已创建</h2><button type="button" class="close" data-close aria-label="关闭">×</button></header>
     <div class="dialog-content">
-      <p id="issued-help">完整密钥仅在这里显示。请复制后回到 Safe Code 主界面的「API Key 接入」粘贴。</p>
+      <p id="issued-help">完整密钥仅在这里显示。请复制后回到 Everlong 主界面的「API Key 接入」粘贴。</p>
       <p id="issued-origin" class="muted" hidden></p>
-      <textarea id="ticket" rows="6" readonly aria-label="Safe Code API Key"></textarea>
+      <textarea id="ticket" rows="6" readonly aria-label="Everlong API Key"></textarea>
       <p id="copy-status" class="notice" role="status" hidden></p>
     </div>
     <footer class="dialog-footer"><button type="button" data-close>完成</button><button id="copy-key" class="primary" type="button">复制密钥</button></footer>

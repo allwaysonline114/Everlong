@@ -224,7 +224,7 @@ public sealed partial class SshSession : IDisposable
     {
         var status = await ReadPublicGatewayAsync(false, ct);
         if (!status.TryGetProperty("enabled", out var enabled) || enabled.ValueKind != JsonValueKind.True)
-            throw new InvalidOperationException("请先在 Safe Code 的公网网关设置中点击「启用」。");
+            throw new InvalidOperationException("请先在 Everlong 的公网网关设置中点击「启用」。");
     }
 
     public async Task<T> RequestAsync<T>(string operation, object? options = null, CancellationToken ct = default)

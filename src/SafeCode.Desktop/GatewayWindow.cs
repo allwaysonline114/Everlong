@@ -11,7 +11,6 @@ namespace SafeCode.Desktop;
 internal sealed class GatewayWindow : Window
 {
     private const string Page = "https://safe-code.local/web/gateway.html";
-    private const string CreatorChannel = "https://space.bilibili.com/49985881";
     private readonly WebView2 browser = new();
     private readonly Func<JsonElement, Task<JsonElement>> manage;
     private bool closed;
@@ -23,7 +22,8 @@ internal sealed class GatewayWindow : Window
     public GatewayWindow(CoreWebView2Environment environment, Func<JsonElement, Task<JsonElement>> manage)
     {
         this.manage = manage;
-        Title = "Safe Code API · 网关管理";
+        Title = "Everlong API · 网关管理";
+        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Icons/everlong.ico"));
         UseLayoutRounding = SnapsToDevicePixels = true;
         Width = Math.Min(1100, SystemParameters.WorkArea.Width);
         Height = Math.Min(690, Math.Min(SystemParameters.WorkArea.Height, Width * 0.72));
@@ -55,10 +55,6 @@ internal sealed class GatewayWindow : Window
             {
                 if (GatewayPage(e.Uri)) return;
                 e.Cancel = true;
-                if (e.IsUserInitiated && e.Uri == CreatorChannel)
-                {
-                    try { WindowsClients.OpenUrl(e.Uri); } catch { }
-                }
             };
             view.NewWindowRequested += (_, e) => { e.Handled = true; };
             view.DownloadStarting += (_, e) => { e.Cancel = true; };

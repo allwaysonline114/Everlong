@@ -55,22 +55,22 @@ public sealed class MainWindow : Window
     private readonly string? supportFingerprint;
     private bool IsAcceptance=>arguments.Length>=3&&(arguments[0]=="--acceptance"||arguments[0]=="--services-acceptance"||arguments[0]=="--connection-acceptance"||arguments[0]=="--maintenance-acceptance"||arguments[0]=="--ip-acceptance"||arguments[0]=="--updates-acceptance");
     private bool CanReportDiagnostics=>!IsAcceptance;
-    private readonly string dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SafeCode");
+    private readonly string dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Everlong");
     public MainWindow(string[] arguments)
     {
         this.arguments=arguments;
-        if(arguments.Contains("--acceptance")||arguments.Contains("--services-acceptance"))dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SafeCode-Acceptance");
-        if(arguments.Contains("--connection-acceptance")){dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SafeCode-Connection-Acceptance");LocalSecrets.DirectoryOverride=dataDirectory;}
+        if(arguments.Contains("--acceptance")||arguments.Contains("--services-acceptance"))dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Everlong-Acceptance");
+        if(arguments.Contains("--connection-acceptance")){dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Everlong-Connection-Acceptance");LocalSecrets.DirectoryOverride=dataDirectory;}
         if(arguments.Contains("--maintenance-acceptance")){
             using var testConfig=JsonDocument.Parse(File.ReadAllText(arguments[1]));var target=testConfig.RootElement;supportSettings=LocalSecrets.Load();
             if(supportSettings==null||supportSettings.Host!=target.GetProperty("allowedHost").GetString()||!target.GetProperty("allowMaintenance").GetBoolean())throw new InvalidOperationException("维护验收需要明确指定已授权的测试目标。");
             supportFingerprint=new HostTrustStore(dataDirectory).Describe(supportSettings.Host,supportSettings.Port,"").PreviousFingerprint;
             if(string.IsNullOrEmpty(supportFingerprint)||supportFingerprint!=target.GetProperty("expectedFingerprint").GetString())throw new InvalidOperationException("验收目标指纹未匹配已确认记录。");
-            dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SafeCode-Maintenance-Acceptance");LocalSecrets.DirectoryOverride=dataDirectory;
+            dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Everlong-Maintenance-Acceptance");LocalSecrets.DirectoryOverride=dataDirectory;
         }
         if(arguments.Length>=1&&arguments[0] is "--ip-acceptance" or "--ip-manual")
         {
-            dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SafeCode-IP-Acceptance");LocalSecrets.DirectoryOverride=dataDirectory;
+            dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Everlong-IP-Acceptance");LocalSecrets.DirectoryOverride=dataDirectory;
             if(arguments[0]=="--ip-acceptance")
             {
                 using var cfg=JsonDocument.Parse(File.ReadAllText(arguments[1]));
@@ -78,7 +78,7 @@ public sealed class MainWindow : Window
                 acceptanceFingerprint=cfg.RootElement.GetProperty("fingerprint").GetString();
             }
         }
-        if(arguments.Length>=3&&arguments[0]=="--updates-acceptance"){dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SafeCode-Updates-Acceptance");LocalSecrets.DirectoryOverride=dataDirectory;}
+        if(arguments.Length>=3&&arguments[0]=="--updates-acceptance"){dataDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Everlong-Updates-Acceptance");LocalSecrets.DirectoryOverride=dataDirectory;}
         services=new ClientServices(dataDirectory);preferences=new ClientPreferences(dataDirectory);
         clients.ResizePreferences=new RdpResizePreferences(dataDirectory);
         if(CanReportDiagnostics)clients.DisplayOperationCompleted=error=>
@@ -86,11 +86,11 @@ public sealed class MainWindow : Window
             var trace=services.BeginDiagnostic("desktop_display");
             if(trace!=null)_=services.SendDiagnosticAsync(trace,error,lifetime.Token);
         };
-        Title = "Safe Code"; Width = 360; Height = 536;
+        Title = "Everlong"; Width = 360; Height = 536;
         UseLayoutRounding = SnapsToDevicePixels = true;
         MinWidth = 360; MinHeight = 500; WindowStartupLocation = WindowStartupLocation.CenterScreen;
         WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.CanResize; Background = Brushes.White;
-        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Icons/safe-code-shortcut.ico"));
+        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Icons/everlong.ico"));
         // Remove the native caption strip as well as the HTML caption; keep edge resizing.
         System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
         {
@@ -138,7 +138,7 @@ public sealed class MainWindow : Window
             if(!closingApproved&&!IsAcceptance&&!exitRequested&&(session?.HasMounts==true||hostControl?.Enabled==true||claudeBridge?.Running==true||keyAccess?.Running==true||deploying))
             {e.Cancel=true;HideMainWindow();mountTray?.NotifyHidden();return;}
             if(!closingApproved&&(connectionPending||deploying||maintenanceOperations>0||gatewayWindow?.Busy==true))
-            {e.Cancel=true;exitRequested=false;ShowMainWindow();MessageBox.Show(this,"任务正在执行，请等待完成后退出。","Safe Code");return;}
+            {e.Cancel=true;exitRequested=false;ShowMainWindow();MessageBox.Show(this,"任务正在执行，请等待完成后退出。","Everlong");return;}
             if(!closingApproved)
             {
                 e.Cancel=true;
@@ -214,7 +214,7 @@ public sealed class MainWindow : Window
         try
         {
             File.WriteAllText(Path.Combine(dataDirectory, "last-error.txt"),
-                $"{DateTimeOffset.Now:O} Safe Code main WebView: {detail}");
+                $"{DateTimeOffset.Now:O} Everlong main WebView: {detail}");
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
@@ -299,7 +299,7 @@ public sealed class MainWindow : Window
                 document.addEventListener('DOMContentLoaded',()=>{
                   if(window.safeCodeNativeReady)return;
                   document.querySelector('main')?.setAttribute('inert','');
-                  const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;background:white;display:grid;place-content:center;padding:35px;font:14px system-ui,sans-serif;color:#4b6654;text-align:center';
+                  const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;background:white;display:grid;place-content:center;padding:35px;font:14px system-ui,sans-serif;color:#3D63FF;text-align:center';
                   const message=document.createElement('p');message.textContent='客户端核心模块加载失败，已停止运行。请检查软件包是否完整。';
                   const close=document.createElement('button');close.setAttribute('data-safe-code-startup-close','');close.textContent='退出';close.onclick=()=>window.chrome.webview.postMessage({id:'failed-startup-close',op:'window.close',args:{}});panel.append(message,close);document.body.append(panel);
                 });
@@ -309,13 +309,18 @@ public sealed class MainWindow : Window
             browser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
             browser.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            static bool IsBlockedThirdPartyUri(Uri uri) =>
+                uri.Host.EndsWith("rainyun.com", StringComparison.OrdinalIgnoreCase) ||
+                uri.Host.EndsWith("qm.qq.com", StringComparison.OrdinalIgnoreCase) ||
+                uri.Host.EndsWith("space.bilibili.com", StringComparison.OrdinalIgnoreCase) ||
+                uri.Host.EndsWith("safecode.tommukan.dpdns.org", StringComparison.OrdinalIgnoreCase);
             browser.CoreWebView2.NavigationStarting += (_, e) =>
             {
                 if (e.Uri.StartsWith("https://safe-code.local/", StringComparison.Ordinal)) return;
                 e.Cancel = true;
-                if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http")) WindowsClients.OpenUrl(e.Uri);
+                if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http") && !IsBlockedThirdPartyUri(uri)) WindowsClients.OpenUrl(e.Uri);
             };
-            browser.CoreWebView2.NewWindowRequested += (_, e) => { e.Handled = true; try { WindowsClients.OpenUrl(e.Uri); } catch { } };
+            browser.CoreWebView2.NewWindowRequested += (_, e) => { e.Handled = true; if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http") && !IsBlockedThirdPartyUri(uri)) { try { WindowsClients.OpenUrl(e.Uri); } catch { } } };
             browser.CoreWebView2.WebMessageReceived += OnMessage;
             browser.CoreWebView2.ProcessFailed += (_, e) =>
             {
@@ -338,7 +343,7 @@ public sealed class MainWindow : Window
         catch (Exception error)
         {
             if(IsAcceptance)File.WriteAllText(arguments[2]+".error.txt",error.ToString());
-            MessageBox.Show(this, "客户端初始化失败。请安装 Microsoft Edge WebView2 Runtime。\n\n" + error.Message, "Safe Code", MessageBoxButton.OK, MessageBoxImage.Warning); Close();
+            MessageBox.Show(this, "客户端初始化失败。请安装 Microsoft Edge WebView2 Runtime。\n\n" + error.Message, "Everlong", MessageBoxButton.OK, MessageBoxImage.Warning); Close();
         }
     }
     private async void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -562,7 +567,7 @@ public sealed class MainWindow : Window
                 return await ReadGatewayStatusAsync(RequireGatewaySession());
             case "safeCodeApi.install":
                 if (!args.TryGetProperty("accepted", out var installAccepted) || installAccepted.ValueKind != JsonValueKind.True)
-                    throw new InvalidOperationException("请先确认安装 Safe Code API 服务。");
+                    throw new InvalidOperationException("请先确认安装 Everlong API 服务。");
                 if(deploying)throw new InvalidOperationException("请等待当前操作完成。");
                 var installSession=RequireGatewaySession();
                 deploying=true;activeStep="gateway_install";
@@ -797,7 +802,11 @@ public sealed class MainWindow : Window
                 try
                 {
                     var target = RequireSession();
-                    var locale = activeStep=="input_remove" ? null : preferences.RequireDeploymentChoices(target);
+                    bool prereqsDoneOnServer = target.Server?.Statuses.GetValueOrDefault("account") == true
+                        && target.Server?.Statuses.GetValueOrDefault("localization") == true;
+                    var locale = activeStep == "input_remove" || (prereqsDoneOnServer && activeStep is not ("account" or "localization"))
+                        ? null
+                        : preferences.RequireDeploymentChoices(target);
                     var draft = activeStep=="account" ? preferences.ReadDraft(target) ?? throw new InvalidOperationException("请先保存工作账户设置。") : null;
                     var result = await target.DeployAsync(activeStep, locale, draft?.Username??"workspace", lifetime.Token, draft?.Password??"", draft?.Hostname??"");
                     if(activeStep=="account"&&result.Statuses.GetValueOrDefault("account"))preferences.ClearDraft(target);

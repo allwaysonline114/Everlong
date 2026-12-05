@@ -11,7 +11,8 @@ internal sealed partial class RdpDesktop : F.Form
     private const int FullscreenHotkey = 0x5343;
     private readonly RdpControl control = new();
     private readonly F.Panel viewport = new() { Dock = F.DockStyle.Fill, BackColor = Color.Black };
-    private readonly F.ToolStrip toolbar = new() { GripStyle = F.ToolStripGripStyle.Hidden, Dock = F.DockStyle.Top };
+    private readonly F.ToolStrip toolbar = new() { GripStyle = F.ToolStripGripStyle.Hidden, Dock = F.DockStyle.Top, BackColor = Color.White, ForeColor = Color.FromArgb(15, 23, 42) };
+    private readonly Icon? windowIcon;
     private readonly F.ToolStripButton fullscreenButton = new("全屏") { ToolTipText = "全屏 / 退出全屏（Ctrl+Alt+Enter）" };
     private readonly F.ToolStripDropDownButton resizeMenu = new("显示模式");
     private readonly F.ToolStripLabel displayStatus = new("正在连接…");
@@ -40,7 +41,9 @@ internal sealed partial class RdpDesktop : F.Form
         this.displayOperationCompleted = displayOperationCompleted;
         resizeMode = resizePreferences?.Read() ?? RdpResizeMode.Original;
         currentResolution = presetResolution = resolution ?? new();
-        Text = "Safe Code · 远程桌面";
+        Text = "Everlong · 远程桌面";
+        string iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Icons", "everlong.ico");
+        if (System.IO.File.Exists(iconPath)) { windowIcon = new Icon(iconPath); Icon = windowIcon; }
         AutoScaleMode = F.AutoScaleMode.None;
         StartPosition = F.FormStartPosition.Manual;
         MinimumSize = new Size(480, 320);
@@ -330,6 +333,7 @@ internal sealed partial class RdpDesktop : F.Form
             if (hotkeyRegistered && IsHandleCreated) UnregisterHotKey(Handle, FullscreenHotkey);
             hotkeyRegistered = false;
             displayTimer.Dispose();
+            windowIcon?.Dispose();
         }
         base.Dispose(disposing);
     }

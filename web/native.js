@@ -24,16 +24,16 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
     let servicePreferences=null, update=null;
     function showPreferences(p){
       servicePreferences=p;
-      for(const id of consentIds)document.getElementById(id).checked=id.includes('diagnostics')?!!p.diagnosticsEnabled:!!p.enabled;
-      $('#usage-recipient').textContent=p.serviceAvailable?'接收方：'+p.recipient+'。服务数据库不保存来源 IP；网络连接会向接收服务器展示来源 IP。':'反馈与统计服务尚未启用，目前不会上传。';
-      $('#feedback-send').disabled=!p.serviceAvailable;
-      $('#feedback-status').textContent=p.issueId?'本次反馈将关联最近失败的问题编号：'+p.issueId:'提交你填写的文字及软件版本，当前没有可关联的失败诊断。';
+      for(const id of consentIds){const el=document.getElementById(id);if(el)el.checked=false;}
+      const recipient=$('#usage-recipient');if(recipient)recipient.textContent='反馈与统计服务已关闭。';
+      const send=$('#feedback-send');if(send)send.disabled=true;
+      const fbStatus=$('#feedback-status');if(fbStatus)fbStatus.textContent='第三方反馈服务已关闭。';
     }
     async function refreshPreferences(){
       try{showPreferences(await native('services.preferences'));}
       catch{
-        if(!servicePreferences)for(const id of consentIds)document.getElementById(id).checked=false;
-        $('#feedback-send').disabled=true;
+        for(const id of consentIds){const el=document.getElementById(id);if(el)el.checked=false;}
+        const send=$('#feedback-send');if(send)send.disabled=true;
       }
     }
     if(isMac){
@@ -43,42 +43,61 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
       window.safeCodeApplyPreferences=showPreferences;
       window.safeCodeRefreshPreferences=refreshPreferences;
     }
-    for(const id of consentIds)document.getElementById(id).disabled=true;
-    $('#feedback-send').disabled=true;
+    for(const id of consentIds){const el=document.getElementById(id);if(el)el.disabled=true;}
+    if($('#feedback-send'))$('#feedback-send').disabled=true;
     const preferencesReady=refreshPreferences().finally(()=>{
-      for(const id of consentIds)document.getElementById(id).disabled=false;
+      for(const id of consentIds){const el=document.getElementById(id);if(el)el.disabled=false;}
     });
     let consentChanges=Promise.resolve();
-    for(const id of consentIds)document.getElementById(id).onchange=e=>{
-      const enabled=e.target.checked, diagnostics=id.includes('diagnostics');
-      consentChanges=consentChanges.then(async()=>{
-        try{showPreferences(await native(diagnostics?'diagnostics.consent':'services.consent',{enabled,confirmed:false}));}
-        catch(error){await refreshPreferences();showAppMessage(error.message);}
-      });
-    };
-    function displayUpdate(info){
+    for(const id of consentIds){
+      const el=document.getElementById(id);
+      if(!el)continue;
+      el.onchange=e=>{
+        const enabled=e.target.checked, diagnostics=id.includes('diagnostics');
+        consentChanges=consentChanges.then(async()=>{
+          try{showPreferences(await native(diagnostics?'diagnostics.consent':'services.consent',{enabled,confirmed:false}));}
+          catch(error){await refreshPreferences();showAppMessage(error.message);}
+        });
+      };
+    }
+    function displayUpstreamProbe(info){
       update=info;
-      $('#update-status').textContent='当前版本 '+info.currentVersion+' · '+info.status;
-      $('#release-page').hidden=!info.page;$('#download-update').hidden=!info.canInstall;
-      showUpdateNotice(info);
+      const currentEl=$('#upstream-current-version');if(currentEl)currentEl.textContent=info.currentVersion||'0.4.28';
+      const statusEl=$('#upstream-status-text');if(statusEl)statusEl.textContent=info.status||'当前已同步至开源上游最新基线';
+      const hasNew=!!info.version;
+      const entry=$('#upstream-check-entry');
+      if(entry){
+        entry.textContent=hasNew?'上游新版本 v'+info.version:'上游版本';
+        entry.classList.toggle('has-update',hasNew);
+      }
+      const notice=$('#title-upstream-notice'),label=$('#title-upstream-label');
+      if(notice){
+        notice.hidden=!hasNew;
+        if(label)label.textContent=hasNew?'上游新版本 v'+info.version:'上游有新版本';
+        notice.title=hasNew?'开源上游发现新版本 v'+info.version+'，点击查看说明':'查看开源上游版本提示';
+        notice.setAttribute('aria-label',notice.title);
+      }
     }
-    function showUpdateNotice(info){
-      const available=!!info.version;
-      $('#services-entry').textContent=available?'发现新版本':'更新与反馈';$('#services-entry').classList.toggle('has-update',available);
-      const notice=$('#title-update-notice');notice.hidden=!available;notice.title=available?'发现新版本 '+info.version+'，点击查看更新':'打开更新与反馈';notice.setAttribute('aria-label',notice.title);
+    async function checkUpstreamVersion(force=false){
+      const btn=$('#upstream-recheck');if(btn)btn.disabled=true;
+      const statusEl=$('#upstream-status-text');if(statusEl&&force)statusEl.textContent='正在探测开源上游版本…';
+      try{displayUpstreamProbe(await native('updates.check',{force}));}
+      catch(e){if(statusEl)statusEl.textContent='探测失败：'+e.message;}
+      finally{if(btn)btn.disabled=false;}
     }
-    async function checkUpdate(force=false){$('#check-update').disabled=true;$('#update-status').textContent='正在检查 GitHub…';try{displayUpdate(await native('updates.check',{force}));}catch(e){$('#update-status').textContent='检查失败：'+e.message;}finally{$('#check-update').disabled=false;}}
-    $('#check-update').onclick=()=>checkUpdate(true);
-    $('#release-page').onclick=()=>{if(update?.page)window.open(update.page,'_blank');};
-    window.safeCodeUpdateProgress=(done,total)=>{$('#update-status').textContent='正在下载 '+Math.round(done/total*100)+'%';};
-    $('#download-update').onclick=async()=>{$('#download-update').disabled=true;try{await native('updates.download');$('#update-status').textContent='下载完成，SHA256 校验通过。'+(isMac?'请先安全卸载目录，再打开镜像替换应用。':'安装时会关闭当前客户端。');$('#download-update').hidden=true;$('#install-update').hidden=false;}catch(e){$('#update-status').textContent=e.message;}finally{$('#download-update').disabled=false;}};
-    $('#install-update').onclick=()=>{if(busy){$('#update-status').textContent='请等待当前操作完成后安装更新。';return;}native('updates.install').catch(e=>{$('#update-status').textContent=e.message;});};
-    $('#feedback-form').onsubmit=async e=>{e.preventDefault();$('#feedback-send').disabled=true;try{await native('feedback.send',{message:$('#feedback-message').value});$('#feedback-message').value='';$('#feedback-status').textContent='已提交，谢谢你的反馈。';}catch(e){$('#feedback-status').textContent=e.message;}finally{$('#feedback-send').disabled=!servicePreferences?.serviceAvailable;}};
+    for(const trigger of [$('#upstream-check-entry'),$('#title-upstream-notice')]){
+      if(trigger)trigger.onclick=()=>{
+        $('#upstream-dialog')?.showModal();
+        if(!update)void checkUpstreamVersion(false);
+      };
+    }
+    if($('#upstream-recheck'))$('#upstream-recheck').onclick=()=>void checkUpstreamVersion(true);
+    if($('#upstream-close'))$('#upstream-close').onclick=()=>$('#upstream-dialog')?.close();
+    window.safeCodeUpdateProgress=()=>{};
 
     if(servicesWindow){
       document.documentElement.classList.add('macos-services-window');
-      $('#services-dialog').setAttribute('open','');
-      checkUpdate(false);
+      if($('#services-dialog'))$('#services-dialog').setAttribute('open','');
       window.safeCodeNativeReady=true;
       return;
     }
@@ -107,7 +126,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
         const panels=stack.map(dialog=>{
           const heading=dialog.querySelector(':scope>.titlebar .app-name');
           const [width,height]=sizes[dialog.id]||[420,390];
-          return {id:dialog.id,title:heading?.textContent.trim()||'Safe Code',width,height};
+          return {id:dialog.id,title:heading?.textContent.trim()||'Everlong',width,height};
         });
         native('window.dialogs',{panels}).catch(()=>{});
       });
@@ -455,7 +474,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
       }
     }
     async function runTask(index,removal=false){
-      if(!connectionReady||(!removal&&!deploymentSettingsReady()))throw new Error('请先保存工作用户和本土化设置。');
+      if(!connectionReady||(!removal&&!canRunDeployStep(index)))throw new Error('请先保存工作用户和本土化设置。');
       const previousState=states[index];currentTask=index;states[index]='running';taskLogs[index]='正在连接 Ubuntu 部署模块…';renderTasks();
       try{
         const preset=currentLocale();
@@ -477,18 +496,18 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
         throw error;
       }finally{currentTask=-1;renderTasks();}
     }
-    deployOne=async function(index){if(busy||!connectionReady||!deploymentSettingsReady()||!canDeployTask(index))return;selecting=false;selectedTasks.clear();busy=true;try{await runTask(index);}catch(error){showAppMessage(error.message);}finally{busy=false;renderTasks();}};
+    deployOne=async function(index){if(busy||!connectionReady||!canRunDeployStep(index)||!canDeployTask(index))return;selecting=false;selectedTasks.clear();busy=true;try{await runTask(index);}catch(error){showAppMessage(error.message);}finally{busy=false;renderTasks();}};
     removeChineseInput=async()=>{
       if(busy||!connectionReady||!inputManaged)return;
       const attempt=connectionAttempt;
-      const confirmed=await showAppMessage('将卸载当前工作用户的 SafeCode 中文输入法。中文字体、词库和其他输入法会保留。卸载后请重新登录远程桌面。',{title:'卸载中文输入法',confirm:'卸载',cancel:'取消'});
+      const confirmed=await showAppMessage('将卸载当前工作用户的 Everlong 中文输入法。中文字体、词库和其他输入法会保留。卸载后请重新登录远程桌面。',{title:'卸载中文输入法',confirm:'卸载',cancel:'取消'});
       if(!confirmed||busy||attempt!==connectionAttempt||!connectionReady||!inputManaged)return;
       busy=true;
       try{await runTask(ids.indexOf('input'),true);}catch(error){showAppMessage(error.message);}
       finally{busy=false;renderTasks();}
     };
     $('#deploy-all').onclick=async()=>{
-      if(busy||!connectionReady||!deploymentSettingsReady())return;if(!selecting){selecting=true;selectedTasks.clear();renderTasks();return;}
+      if(busy||!connectionReady||!canDeployRemaining())return;if(!selecting){selecting=true;selectedTasks.clear();renderTasks();return;}
       const queue=[...selectedTasks].filter(i=>states[i]!=='done').sort((a,b)=>a-b);if(!queue.length)return;
       selecting=false;selectedTasks.clear();busy=true;
       try{for(const i of queue)await runTask(i);}catch(error){showAppMessage(error.message);}finally{busy=false;renderTasks();}
@@ -929,7 +948,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
       publicGatewayReachable=reachable;
       publicGatewayStatusError=error;
       badge.classList.toggle('inactive',!reachable||!publicGatewayEnabled);
-      badge.title=error||(publicGatewayEnabled?'打开 Safe Code API 网关管理':'打开 Safe Code API 公网设置');
+      badge.title=error||(publicGatewayEnabled?'打开 Everlong API 网关管理':'打开 Everlong API 公网设置');
       if(!reachable)badge.textContent=/SSH 认证失败|服务器身份已变化/.test(error||'')
         ?'公网网关 · 需检查 SSH':publicGatewayEnabled?'公网网关 · 管理连接重连中':'公网网关 · 状态不可用';
       else if(publicGatewayMissing)badge.textContent='公网网关 · 待安装';
@@ -1039,7 +1058,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
       $('#gateway-repair-heading').textContent=cleanup?'彻底卸载两个服务':'重装公网网关';
       $('#gateway-repair-description').textContent=cleanup
         ?'卸载完成后，可先安装 CloudCLI 并注册网页账号，也可直接启用网关。'
-        :'使用当前 Safe Code 客户端内置版本重新安装，保留 API Key、证书、用量记录和监听设置。';
+        :'使用当前 Everlong 客户端内置版本重新安装，保留 API Key、证书、用量记录和监听设置。';
       repairStart.textContent=cleanup?'继续卸载':'开始重装';
       repairStart.classList.toggle('danger',cleanup);
     }
@@ -1086,7 +1105,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
       if(cleanup){
         setRepairBusy(true);
         const confirmed=await showAppMessage(
-          '将停止并卸载当前连接服务器上的 Safe Code API 网关和 CloudCLI。CloudCLI 网页账号、项目与对话索引，以及网关 Key、证书、配对和用量将永久删除。工作目录、挂载和 Claude Code 原生记录会保留。',
+          '将停止并卸载当前连接服务器上的 Everlong API 网关和 CloudCLI。CloudCLI 网页账号、项目与对话索引，以及网关 Key、证书、配对和用量将永久删除。工作目录、挂载和 Claude Code 原生记录会保留。',
           {title:'确认彻底卸载',confirm:'彻底卸载',cancel:'返回',danger:true,
            showIf:()=>attempt===connectionAttempt&&connectionReady&&repairDialog.open});
         if(!confirmed||attempt!==connectionAttempt||!connectionReady||!repairDialog.open){setRepairBusy(false);return;}
@@ -1610,7 +1629,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
         ? (keyDeviceSetup.alias??'由网关分配')
         : (hostStatus?.alias||(isMac?'mac':'win'));
       const instructions=hostStatus?.enabled?hostStatus.message:(isMac
-        ?'请先在系统设置 → 通用 → 共享开启远程登录，仅允许当前账户。Safe Code 将添加专用密钥，不会开启或更改系统 SSH 服务。'
+        ?'请先在系统设置 → 通用 → 共享开启远程登录，仅允许当前账户。Everlong 将添加专用密钥，不会开启或更改系统 SSH 服务。'
         :'启用时会请求 Windows 管理员授权；首次部署需要几秒至几十秒。');
       $('#host-progress').textContent=keyDeviceSetup
         ? (keyDeviceSetup.reuseControl
@@ -1618,7 +1637,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
             ? '这把 Key 由当前 VPS 签发。授权后将使用已验证的本机远程控制通道。'
             : '这把 Key 由当前 VPS 签发。授权后将通过当前 SSH 会话开启本机远程控制。')
           : (isMac
-            ? '将在 Key 所属的网关建立加密通道，并为此设备分配唯一连接别名。SafeCode 只会为当前 macOS 账户添加一把专用 SSH 公钥。'
+            ? '将在 Key 所属的网关建立加密通道，并为此设备分配唯一连接别名。Everlong 只会为当前 macOS 账户添加一把专用 SSH 公钥。'
             : '将在 Key 所属的网关建立加密通道，并为此设备分配唯一连接别名。部署需要 Windows 管理员授权。'))
         : instructions;
       if(keyDeviceSetup)$('#host-progress').textContent+=' 下次在这台电脑选择同一把 Key 时，会使用本次授权重新连接。';
@@ -1872,8 +1891,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
       if(isMac)button.onclick=()=>native('services.open').catch(error=>showAppMessage(error.message));
       else button.addEventListener('click',refreshPreferences);
     }
-    // 版本查询与统计授权相互独立，验收模式不调用外部服务。
-    if(!window.__safeCodeAcceptance)setTimeout(()=>checkUpdate(false),1500);
+    if(!window.__safeCodeAcceptance)setTimeout(()=>void checkUpstreamVersion(false),2000);
     window.safeCodeRunIpAcceptance=async config=>{
       const checks={};
       try{
@@ -1938,7 +1956,7 @@ if (window.chrome?.webview && (location.host === 'safe-code.local' || (window.__
           if($('#login-screen').hidden||!$('#notice-screen').hidden)throw new Error('再次启动仍显示声明');
           await native('acceptance.capture',{tag:'login'});await native('acceptance.done',{success:true,noticeSkippedAfterRestart:true});return;
         }
-        $('#usage-consent').checked=false;await $('#accept').onclick();if(!(await native('notice.state')).accepted)throw new Error('声明确认未保存');
+        const uc=$('#usage-consent');if(uc)uc.checked=false;await $('#accept').onclick();if(!(await native('notice.state')).accepted)throw new Error('声明确认未保存');
         advanced.click();centered($('#advanced-dialog'));await native('acceptance.capture',{tag:'advanced'});$('#advanced-dialog .close').click();if($('#advanced-dialog').open)throw new Error('高级连接无法关闭');
         advanced.click();$('#ssh-port').value='2222';$('#advanced-form').requestSubmit();if(sshPort!==2222||$('#advanced-dialog').open)throw new Error('SSH 端口未保存');
         const settings={host:'127.0.0.1',username:'fixture',password:'fixture-only',port:config.silentPort};

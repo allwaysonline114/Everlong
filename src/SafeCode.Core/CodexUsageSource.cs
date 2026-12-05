@@ -45,8 +45,8 @@ public sealed class CodexUsageSource
     public bool Available=>providerFilesSeen;
     public string? Error=>error;
     public IntegrationUsage Snapshot()=>providerFilesSeen
-        ?ledger.Snapshot("本机 Codex 会话 token_count（仅 Safe Code 供应商）")
-        :IntegrationUsage.Unavailable(error??"未发现 Safe Code 供应商的 Codex 会话用量");
+        ?ledger.Snapshot("本机 Codex 会话 token_count（仅 Everlong 供应商）")
+        :IntegrationUsage.Unavailable(error??"未发现 Everlong 供应商的 Codex 会话用量");
     public CodexUsageState Export()=>new(){Initialized=true,Sessions=ledger.ExportSessions(),Counted=ledger.ExportCounted(),Files=files.ToDictionary(pair=>pair.Key,pair=>new CodexTrackedFile{SessionId=pair.Value.SessionId,Offset=pair.Value.Offset,Length=pair.Value.Length})};
     public async Task InitializeAsync(CancellationToken ct=default)
     {
